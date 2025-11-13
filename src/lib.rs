@@ -2,7 +2,7 @@
 #![doc = include_str!("../README.md")]
 
 use block::{Checked, MathBlock, Overflowing, Propagating, Saturating, Wrapping};
-use quote::quote;
+use quote::ToTokens;
 use syn::{
     Block, Stmt,
     parse::{Parse, ParseStream},
@@ -154,17 +154,16 @@ fn expand<B: MathBlock>(input: proc_macro::TokenStream) -> proc_macro::TokenStre
     }
 
     let stmts = parse_macro_input!(input as Stmts);
-    match try_expand::<B>(stmts.0) {
-        Ok(res) => res.into(),
-        Err(err) => err.to_compile_error().into(),
-    }
+    try_expand::<B>(stmts.0)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }
 
 fn try_expand<B: MathBlock>(stmts: Vec<Stmt>) -> syn::Result<proc_macro2::TokenStream> {
     let mut res = proc_macro2::TokenStream::new();
     for mut stmt in stmts {
         MathBlockVisitor::<B>::new().visit_stmt_mut(&mut stmt);
-        res.extend(quote! { #stmt });
+        res.extend(stmt.to_token_stream());
     }
     Ok(res)
 }

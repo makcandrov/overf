@@ -15,7 +15,7 @@ use crate::{
 pub struct MathBlockVisitor<B>(pub PhantomData<B>);
 
 impl<B> MathBlockVisitor<B> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self(PhantomData)
     }
 }
@@ -23,52 +23,47 @@ impl<B> MathBlockVisitor<B> {
 impl<B: MathBlock> VisitMut for MathBlockVisitor<B> {
     fn visit_expr_mut(&mut self, node: &mut Expr) {
         match node {
-            Expr::Binary(bin) => 'handled: {
-                let Some(method_ident) = B::method_ident_bin(bin.op) else {
-                    break 'handled;
-                };
-
-                let ExprBinary {
-                    attrs,
-                    left,
-                    op,
-                    right,
-                } = replace(bin, empty_expr_binary());
-
-                *node = if is_assign(op) {
-                    let call = method_call(
-                        method_ident,
-                        left.clone(),
-                        Some(right),
-                        op.span(),
-                        Vec::new(),
-                    );
-
-                    let expr = B::finalize_bin(Expr::MethodCall(call), op);
-
-                    Expr::Assign(ExprAssign {
+            Expr::Binary(bin) => {
+                if let Some(method_ident) = B::method_ident_bin(bin.op) {
+                    let ExprBinary {
                         attrs,
                         left,
-                        eq_token: Eq(op.span()),
-                        right: Box::new(expr),
-                    })
-                } else {
-                    let call =
-                        method_call(method_ident, left.clone(), Some(right), op.span(), attrs);
+                        op,
+                        right,
+                    } = replace(bin, empty_expr_binary());
 
-                    B::finalize_bin(Expr::MethodCall(call), op)
-                };
+                    *node = if is_assign(op) {
+                        let call = method_call(
+                            method_ident,
+                            left.clone(),
+                            Some(right),
+                            op.span(),
+                            Vec::new(),
+                        );
+
+                        let expr = B::finalize_bin(Expr::MethodCall(call), op);
+
+                        Expr::Assign(ExprAssign {
+                            attrs,
+                            left,
+                            eq_token: Eq(op.span()),
+                            right: Box::new(expr),
+                        })
+                    } else {
+                        let call = method_call(method_ident, left, Some(right), op.span(), attrs);
+
+                        B::finalize_bin(Expr::MethodCall(call), op)
+                    };
+                }
             }
-            Expr::Unary(un) => 'handled: {
-                let Some(method_ident) = B::method_ident_un(un.op) else {
-                    break 'handled;
-                };
+            Expr::Unary(un) => {
+                if let Some(method_ident) = B::method_ident_un(un.op) {
+                    let ExprUnary { attrs, op, expr } = replace(un, empty_expr_unary());
 
-                let ExprUnary { attrs, op, expr } = replace(un, empty_expr_unary());
+                    let call = method_call(method_ident, expr, None, op.span(), attrs);
 
-                let call = method_call(method_ident, expr, None, op.span(), attrs);
-
-                *node = B::finalize_un(Expr::MethodCall(call), op);
+                    *node = B::finalize_un(Expr::MethodCall(call), op);
+                }
             }
             _ => {}
         }
