@@ -13,7 +13,7 @@ keywords = ["overf", "overflow", "checked", "macro"]
 [dependencies]
 proc-macro2 = "1"
 quote = "1"
-syn = { version = "2", features = ["visit-mut", "full"] }
+syn = { version = "3", features = ["visit-mut", "full"] }
 
 [lib]
 proc-macro = true
