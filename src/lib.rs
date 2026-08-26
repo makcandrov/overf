@@ -1,7 +1,7 @@
 #![cfg_attr(not(test), warn(unused_crate_dependencies))]
 #![doc = include_str!("../README.md")]
 
-use block::{Checked, MathBlock, Overflowing, Propagating, Saturating, Wrapping};
+use block::{Checked, MathBlock, Overflowing, Propagating, Saturating, Strict, Wrapping};
 use quote::ToTokens;
 use syn::{
     Block, Stmt,
@@ -71,6 +71,30 @@ pub fn overflowing(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 #[proc_macro]
 pub fn saturating(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     expand::<Saturating>(input)
+}
+
+/// Defines a block of code where all mathematical operations use strict methods.
+///
+/// If any operation overflows, it will panic, regardless of whether overflow checks are enabled.
+///
+/// This behaves like [`checked!`], but expands to the standard library's `strict_*` operations
+/// instead of `checked_*(..).expect(..)`, so no intermediate [`Option`] is involved and the
+/// expansion stays usable in `const` contexts.
+///
+/// # Example
+///
+/// ```rust
+/// use overf::strict;
+///
+/// strict! {
+///     let a = 10usize + 5usize;
+///     let b = 20usize - 10usize;
+///     let c = 3usize * 7usize;
+/// }
+/// ```
+#[proc_macro]
+pub fn strict(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    expand::<Strict>(input)
 }
 
 /// Defines a block of code where all mathematical operations use checked methods.

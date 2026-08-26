@@ -22,6 +22,7 @@ pub trait MathBlock {
 pub struct Checked;
 pub struct Overflowing;
 pub struct Saturating;
+pub struct Strict;
 pub struct Propagating;
 pub struct Wrapping;
 
@@ -51,9 +52,11 @@ impl MathBlock for Checked {
             BinOp::Add(_) | BinOp::AddAssign(_) => Some("attempt to add with overflow"),
             BinOp::Sub(_) | BinOp::SubAssign(_) => Some("attempt to subtract with overflow"),
             BinOp::Mul(_) | BinOp::MulAssign(_) => Some("attempt to multiply with overflow"),
-            BinOp::Div(_) | BinOp::DivAssign(_) => Some("attempt to divide by zero"),
+            BinOp::Div(_) | BinOp::DivAssign(_) => {
+                Some("attempt to divide by zero or with overflow")
+            }
             BinOp::Rem(_) | BinOp::RemAssign(_) => {
-                Some("attempt to calculate the remainder with a divisor of zero")
+                Some("attempt to calculate the remainder with a divisor of zero or with overflow")
             }
             BinOp::Shl(_) | BinOp::ShlAssign(_) => Some("attempt to shift left with overflow"),
             BinOp::Shr(_) | BinOp::ShrAssign(_) => Some("attempt to shift right with overflow"),
@@ -155,6 +158,28 @@ impl MathBlock for Saturating {
     fn method_ident_un(op: UnOp) -> Option<&'static str> {
         match op {
             UnOp::Neg(_) => Some("saturating_neg"),
+            _ => None,
+        }
+    }
+}
+
+impl MathBlock for Strict {
+    fn method_ident_bin(op: BinOp) -> Option<&'static str> {
+        match op {
+            BinOp::Add(_) | BinOp::AddAssign(_) => Some("strict_add"),
+            BinOp::Sub(_) | BinOp::SubAssign(_) => Some("strict_sub"),
+            BinOp::Mul(_) | BinOp::MulAssign(_) => Some("strict_mul"),
+            BinOp::Div(_) | BinOp::DivAssign(_) => Some("strict_div"),
+            BinOp::Rem(_) | BinOp::RemAssign(_) => Some("strict_rem"),
+            BinOp::Shl(_) | BinOp::ShlAssign(_) => Some("strict_shl"),
+            BinOp::Shr(_) | BinOp::ShrAssign(_) => Some("strict_shr"),
+            _ => None,
+        }
+    }
+
+    fn method_ident_un(op: UnOp) -> Option<&'static str> {
+        match op {
+            UnOp::Neg(_) => Some("strict_neg"),
             _ => None,
         }
     }
