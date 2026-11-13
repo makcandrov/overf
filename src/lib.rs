@@ -1,4 +1,3 @@
-#![cfg_attr(not(test), warn(unused_crate_dependencies))]
 #![doc = include_str!("../README.md")]
 
 use block::{Checked, MathBlock, Overflowing, Propagating, Saturating, Strict, Wrapping};
